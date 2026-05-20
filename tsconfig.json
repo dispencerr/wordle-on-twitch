@@ -8,7 +8,7 @@
     "target": "es2017",
     "module": "commonjs",
     "strictNullChecks": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "lib": [
       "dom",
       "dom.iterable",
