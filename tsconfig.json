@@ -6,7 +6,7 @@
       ]
     },
     "target": "es2017",
-    "module": "commonjs",
+    "module": "esnext",
     "strictNullChecks": true,
     "jsx": "react-jsx",
     "lib": [
@@ -20,7 +20,7 @@
     "noEmit": true,
     "incremental": true,
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "plugins": [
@@ -31,6 +31,7 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": [
+    "@next-env.d.ts",
     "**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
