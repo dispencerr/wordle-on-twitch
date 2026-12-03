@@ -23,7 +23,7 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
   const [getScoreChangeAmount, setScoreChangeAmount] = useState<number>(0);
 
   const setScoreClasses = (): string => {
-    const statusClasses = {
+    const statusClasses: Partial<Record<LetterStatus, string>> = {
       [LetterStatus.LetterInCorrectPlace]: styles.greenScore,
       [LetterStatus.LetterInWrongPlace]: styles.yellowScore,
     };
@@ -36,7 +36,7 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
    *
    * @param {LetterStatus} status - The new letter status
    */
-  const animateScore = (status) => {
+  const animateScore = (status: LetterStatus) => {
     const score = scoreRef.current;
     const tl = gsap.timeline();
     tl.fromTo(score, { opacity: 0 }, { opacity: 0, duration: 0.5 });

@@ -54,7 +54,7 @@ const playSound = (soundObject: Sound): void => {
 };
 
 type GameProps = {
-  client: Client;
+  client: Client | null;
 };
 
 const Game: React.FC<GameProps> = ({ client }) => {
@@ -95,10 +95,12 @@ const Game: React.FC<GameProps> = ({ client }) => {
    */
   const initializeLetterStatus = () => {
     const qwertyAlphabet = "qwertyuiopasdfghjklzxcvbnm";
-    const tempLetterStatus = qwertyAlphabet.split("").reduce((acc, letter) => {
-      acc[letter] = LetterStatus.Unset;
-      return acc;
-    }, {});
+    const tempLetterStatus = qwertyAlphabet
+      .split("")
+      .reduce<LetterStatusObject>((acc, letter) => {
+        acc[letter] = LetterStatus.Unset;
+        return acc;
+      }, {});
 
     setLetterStatus(tempLetterStatus);
   };
@@ -113,7 +115,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
    *
    * @param {LetterStatus[]} statusFromGuess - The array of letter statuses from a guess.
    */
-  const updateLetterFoundArray = (statusFromGuess) => {
+  const updateLetterFoundArray = (statusFromGuess: LetterStatus[]) => {
     const tempLetterFoundArray = [...getLetterFoundArray];
     for (let i = 0; i < statusFromGuess.length; i++) {
       if (statusFromGuess[i] === LetterStatus.LetterInCorrectPlace) {

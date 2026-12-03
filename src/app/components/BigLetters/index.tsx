@@ -7,7 +7,7 @@ type BigLettersProps = {
   answer: string;
   letterFoundArray: boolean[];
   isWordFound: boolean;
-  playCardSounds: (number) => void;
+  playCardSounds: () => void;
 };
 
 const LETTER_MARGIN_RIGHT = "min(20px, 1.25vw)";

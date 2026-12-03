@@ -85,8 +85,8 @@ type WordBlockProps = {
   chat: Chat;
   timeoutLength: number;
   answer: string;
-  updateLetterStatus;
-  updateLetterFoundArray;
+  updateLetterStatus: (statusObject: LetterStatusObject, user: string) => void;
+  updateLetterFoundArray: (statusFromGuess: LetterStatus[]) => void;
   playWinSound: () => void;
   playWhooshSound: () => void;
 };
