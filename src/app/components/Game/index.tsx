@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import styles from "./index.module.scss";
 import Scoreboard from "../Scoreboard";
 import Keyboard from "../Keyboard";
@@ -9,7 +9,7 @@ import EntryField from "../EntryField";
 import answerList from "@/app/data/5letters/solutionwords.json";
 import wordList from "@/app/data/5letters/words.json";
 import { LetterStatus } from "@/app/types/enums";
-import { Client } from "tmi.js";
+import { ChatUserstate, Client } from "tmi.js";
 
 import {
   Chat,
@@ -61,7 +61,6 @@ const Game = ({ client }: GameProps) => {
   const [answer, setAnswer] = useState(""); // The current word solution
   const [guessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
   const [chatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
-  const [latestChat, setLatestChat] = useState<Chat>(); // The latest chat message that will be checked for validity
   const [letterFoundArray, setLetterFoundArray] = useState<boolean[]>([]); // Array detecting the found status of each individual letter in the solution
   const [letterStatus, setLetterStatus] = useState<LetterStatusObject>({}); // Object tracking the status of each letter in the alphabet for this round
   const [timeoutStatus, setTimeoutStatus] = useState<TimeoutStatusObject>(
@@ -70,7 +69,6 @@ const Game = ({ client }: GameProps) => {
   const [userScores, setUserScores] = useState<UserScoresObject>({}); // Object tracking the scores of each user
   const [isWordFound, setIsWordFound] = useState(false); // Turns true after the word has been solved, blocking guesses until the round is reset
   const wordLength = 5; // Length of the solution and valid guesses
-  const isConnected = client !== null;
 
   /**
    * Time out a user, preventing them from guessing for the TIMEOUT_LENGTH variable
@@ -262,38 +260,36 @@ const Game = ({ client }: GameProps) => {
     playCardSound();
   };
 
-  /**
-   * Call handleChatEntry when a new chat is added
-   */
-  useEffect(() => {
-    if (latestChat) {
-      handleChatEntry(latestChat);
-    }
-  }, [latestChat]);
+  const onChatMessage = useEffectEvent((newChat: Chat) => {
+    handleChatEntry(newChat);
+  });
 
   /**
-   * On initial mounting, start listening for chat messages if connected to twitch, and do the set up for the first round.
+   * Listen for chat messages
    */
   useEffect(() => {
-    if (isConnected) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      client.on("message", (channel, tags, message, self) => {
-        const word = message.trim().toLowerCase(); // Twitch adds white space to allow the broadcaster to repeat the same chat repeatedly it seems
-        const user = tags["display-name"] || "User";
-        const color = tags["color"] || "#FFFFFF";
-        const isMod = tags.mod === true || tags.badges?.broadcaster === "1";
+    if (!client) return;
 
-        const newChat: Chat = {
-          word: word,
-          user: user,
-          color: color,
-          isMod: isMod,
-        };
-
-        setLatestChat(newChat);
+    const onMessage = (_channel: string, tags: ChatUserstate, message: string) => {
+      onChatMessage({
+        word: message.trim().toLowerCase(),
+        user: tags["display-name"] || "User",
+        color: tags.color || "#FFFFFF",
+        isMod: tags.mod === true || tags.badges?.broadcaster === "1",
       });
-    }
+    };
 
+    client.on("message", onMessage);
+
+    return () => {
+      client.removeListener("message", onMessage);
+    };
+  }, [client]);
+
+  /**
+   * Initial setup
+   */
+  useEffect(() => {
     setAnswerAsRandomWord();
     setLetterFoundArray(Array(wordLength).fill(false));
     initializeLetterStatus();
