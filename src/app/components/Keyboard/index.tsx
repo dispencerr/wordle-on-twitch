@@ -1,6 +1,7 @@
 import styles from "./index.module.scss";
 import KeyboardLetter from "../KeyboardLetter";
 import { LetterStatusObject } from "@/app/types/types";
+import { LetterStatus } from "@/app/types/enums";
 
 const LETTER_ROWS = [
   ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
@@ -10,16 +11,12 @@ const LETTER_ROWS = [
 
 type KeyboardProps = {
   letterStatus: LetterStatusObject;
-  playPoint1Sound: () => void;
-  playPoint2Sound: () => void;
-  playPoint3Sound: () => void;
+  playPointSound: (status: LetterStatus) => void;
 };
 
 const Keyboard = ({
   letterStatus,
-  playPoint1Sound,
-  playPoint2Sound,
-  playPoint3Sound,
+  playPointSound
 }: KeyboardProps) => {
   return (
     <div className={styles.keyboard}>
@@ -32,9 +29,7 @@ const Keyboard = ({
                   key={letter}
                   letter={letter}
                   status={letterStatus[letter]}
-                  playPoint1Sound={playPoint1Sound}
-                  playPoint2Sound={playPoint2Sound}
-                  playPoint3Sound={playPoint3Sound}
+                  playPointSound={playPointSound}
                 />
               )
           )}

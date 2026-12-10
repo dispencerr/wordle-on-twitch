@@ -6,17 +6,13 @@ import { LetterStatus } from "@/app/types/enums";
 type KeyboardLetterProps = {
   letter: string;
   status: LetterStatus;
-  playPoint1Sound: () => void;
-  playPoint2Sound: () => void;
-  playPoint3Sound: () => void;
+  playPointSound: (status: LetterStatus) => void;
 };
 
 const KeyboardLetter = ({
   letter,
   status,
-  playPoint1Sound,
-  playPoint2Sound,
-  playPoint3Sound,
+  playPointSound
 }: KeyboardLetterProps) => {
   const scoreRef: RefObject<HTMLDivElement | null> = useRef(null);
   const [previousStatus, setPreviousStatus] = useState(LetterStatus.Unset);
@@ -49,17 +45,7 @@ const KeyboardLetter = ({
         ease: "linear",
         duration: 1.5,
         onStart: () => {
-          switch (status) {
-            case LetterStatus.LetterNotInWord:
-              playPoint1Sound();
-              break;
-            case LetterStatus.LetterInWrongPlace:
-              playPoint2Sound();
-              break;
-            case LetterStatus.LetterInCorrectPlace:
-              playPoint3Sound();
-              break;
-          }
+          playPointSound(status)
         },
       }
     );
@@ -85,15 +71,14 @@ const KeyboardLetter = ({
 
   return (
     <div
-      className={`${styles.letter} ${
-        status === LetterStatus.LetterInCorrectPlace
-          ? styles.green
-          : status === LetterStatus.LetterInWrongPlace
+      className={`${styles.letter} ${status === LetterStatus.LetterInCorrectPlace
+        ? styles.green
+        : status === LetterStatus.LetterInWrongPlace
           ? styles.yellow
           : status === LetterStatus.LetterNotInWord
-          ? styles.black
-          : ""
-      }`}
+            ? styles.black
+            : ""
+        }`}
     >
       <div ref={scoreRef} className={getScoreClasses()}>
         +{scoreChangeAmount}

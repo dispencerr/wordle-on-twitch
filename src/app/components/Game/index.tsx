@@ -53,6 +53,20 @@ const playSound = (soundObject: Sound): void => {
   soundFile.play();
 };
 
+const playPointSound = (status: LetterStatus): void => {
+  switch (status) {
+    case LetterStatus.LetterNotInWord:
+      playSound(SOUNDS.pointSound1)
+      break;
+    case LetterStatus.LetterInWrongPlace:
+      playSound(SOUNDS.pointSound2)
+      break;
+    case LetterStatus.LetterInCorrectPlace:
+      playSound(SOUNDS.pointSound3)
+      break;
+  }
+}
+
 const VALID_GUESSES = new Set(wordList);
 
 type GameProps = {
@@ -316,9 +330,7 @@ const Game = ({ client }: GameProps) => {
         />
         <Keyboard
           letterStatus={letterStatus}
-          playPoint1Sound={() => playSound(SOUNDS.pointSound1)}
-          playPoint2Sound={() => playSound(SOUNDS.pointSound2)}
-          playPoint3Sound={() => playSound(SOUNDS.pointSound3)}
+          playPointSound={playPointSound}
         />
       </div>
       <div className={styles.rightContainer}>
