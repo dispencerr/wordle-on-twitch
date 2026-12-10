@@ -17,6 +17,36 @@
   text-decoration: underline;
 }
 
+.error {
+  font-size: varSize(24);
+  text-align: center;
+  max-width: varSize(900);
+  margin-top: varSize(30);
+  color: red;
+
+  .link {
+    color: white;
+  }
+}
+
+.errorActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: varSize(30);
+  margin-top: varSize(30);
+
+  .link {
+    margin-top: 0;
+  }
+}
+
+.button {
+  font-size: varSize(30);
+  padding: varSize(10);
+  cursor: pointer;
+}
+
 .footer {
   margin-top: varSize(-40);
   font-size: varSize(24);
