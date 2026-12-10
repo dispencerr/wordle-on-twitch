@@ -1,3 +1,5 @@
+@use "sass:math";
+
 @function varSize($x) {
-  @return min(#{$x + "px"}, #{$x/16 + "vw"});
+  @return min(#{$x + "px"}, #{math.div($x, 16) + "vw"});
 }

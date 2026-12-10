@@ -1,4 +1,4 @@
-@import "@/app/styles/mixins";
+@use "@/app/styles/mixins" as *;
 
 .entryContainer {
   margin-top: varSize(20);

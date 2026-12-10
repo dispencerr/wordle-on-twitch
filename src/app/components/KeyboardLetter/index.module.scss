@@ -1,5 +1,4 @@
-@use "sass:math";
-@import "@/app/styles/mixins";
+@use "@/app/styles/mixins" as *;
 
 $size2: varSize(60);
 
@@ -25,8 +24,6 @@ $size2: varSize(60);
   background-color: goldenrod;
   color: black;
 }
-
-@import "@/app/styles/mixins";
 
 .black {
   color: black;

@@ -1,5 +1,4 @@
-@use "sass:math";
-@import "@/app/styles/mixins";
+@use "@/app/styles/mixins" as *;
 
 .letter {
   --w: 60px;
