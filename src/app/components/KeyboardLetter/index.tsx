@@ -19,10 +19,10 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
   playPoint3Sound,
 }) => {
   const scoreRef: RefObject<HTMLDivElement | null> = useRef(null);
-  const [getPreviousStatus, setPreviousStatus] = useState(LetterStatus.Unset);
-  const [getScoreChangeAmount, setScoreChangeAmount] = useState<number>(0);
+  const [previousStatus, setPreviousStatus] = useState(LetterStatus.Unset);
+  const [scoreChangeAmount, setScoreChangeAmount] = useState<number>(0);
 
-  const setScoreClasses = (): string => {
+  const getScoreClasses = (): string => {
     const statusClasses: Partial<Record<LetterStatus, string>> = {
       [LetterStatus.LetterInCorrectPlace]: styles.greenScore,
       [LetterStatus.LetterInWrongPlace]: styles.yellowScore,
@@ -69,7 +69,7 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
    * When the letter status changes, update the scoring amount and play the scoring animation if necessary
    */
   useEffect(() => {
-    const scoreDifference = status - getPreviousStatus; // Each letter status has a corresponding value; subtract the previous status from the new status to get the value difference
+    const scoreDifference = status - previousStatus; // Each letter status has a corresponding value; subtract the previous status from the new status to get the value difference
     if (status === LetterStatus.Unset) {
       // If the status was changed to "unset", then the keyboard was reset because a new round started
       setScoreChangeAmount(0);
@@ -95,8 +95,8 @@ const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
           : ""
       }`}
     >
-      <div ref={scoreRef} className={setScoreClasses()}>
-        +{getScoreChangeAmount}
+      <div ref={scoreRef} className={getScoreClasses()}>
+        +{scoreChangeAmount}
       </div>
       {letter}
     </div>

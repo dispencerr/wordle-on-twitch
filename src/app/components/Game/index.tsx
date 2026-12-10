@@ -58,16 +58,16 @@ type GameProps = {
 };
 
 const Game: React.FC<GameProps> = ({ client }) => {
-  const [getAnswer, setAnswer] = useState(""); // The current word solution
-  const [getGuessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
-  const [getChatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
-  const [getLatestChat, setLatestChat] = useState<Chat>(); // The latest chat message that will be checked for validity
-  const [getLetterFoundArray, setLetterFoundArray] = useState<boolean[]>([]); // Array detecting the found status of each individual letter in the solution
-  const [getLetterStatus, setLetterStatus] = useState<LetterStatusObject>({}); // Object tracking the status of each letter in the alphabet for this round
-  const [getTimeoutStatus, setTimeoutStatus] = useState<TimeoutStatusObject>(
+  const [answer, setAnswer] = useState(""); // The current word solution
+  const [guessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
+  const [chatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
+  const [latestChat, setLatestChat] = useState<Chat>(); // The latest chat message that will be checked for validity
+  const [letterFoundArray, setLetterFoundArray] = useState<boolean[]>([]); // Array detecting the found status of each individual letter in the solution
+  const [letterStatus, setLetterStatus] = useState<LetterStatusObject>({}); // Object tracking the status of each letter in the alphabet for this round
+  const [timeoutStatus, setTimeoutStatus] = useState<TimeoutStatusObject>(
     {}
   ); // Object tracking the timeout status of each user
-  const [getUserScores, setUserScores] = useState<UserScoresObject>({}); // Object tracking the scores of each user
+  const [userScores, setUserScores] = useState<UserScoresObject>({}); // Object tracking the scores of each user
   const [isWordFound, setIsWordFound] = useState(false); // Turns true after the word has been solved, blocking guesses until the round is reset
   const wordLength = 5; // Length of the solution and valid guesses
   const isConnected = client !== null;
@@ -116,7 +116,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
    * @param {LetterStatus[]} statusFromGuess - The array of letter statuses from a guess.
    */
   const updateLetterFoundArray = (statusFromGuess: LetterStatus[]) => {
-    const tempLetterFoundArray = [...getLetterFoundArray];
+    const tempLetterFoundArray = [...letterFoundArray];
     for (let i = 0; i < statusFromGuess.length; i++) {
       if (statusFromGuess[i] === LetterStatus.LetterInCorrectPlace) {
         tempLetterFoundArray[i] = true;
@@ -144,9 +144,9 @@ const Game: React.FC<GameProps> = ({ client }) => {
     let scoreChange = 0;
 
     Object.keys(statusObject).forEach(function (letter) {
-      if (getLetterStatus[letter] < statusObject[letter]) {
+      if (letterStatus[letter] < statusObject[letter]) {
         // Only update if the status has increased in value
-        const letterDifference = statusObject[letter] - getLetterStatus[letter];
+        const letterDifference = statusObject[letter] - letterStatus[letter];
         scoreChange += letterDifference;
         setLetterStatus((prevObject) => ({
           ...prevObject,
@@ -164,7 +164,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
    * @param {number} scoreChange - Interval to increase the score by
    */
   const updateScore = (user: string, scoreChange: number) => {
-    const currentScore = getUserScores[user] || 0;
+    const currentScore = userScores[user] || 0;
     const newScore = currentScore + scoreChange;
     setUserScores((prevObject) => ({
       ...prevObject,
@@ -176,10 +176,10 @@ const Game: React.FC<GameProps> = ({ client }) => {
    * Set the answer to a new random word from the list
    */
   const setAnswerAsRandomWord = () => {
-    let newWord = getAnswer;
+    let newWord = answer;
 
     // Make sure it's actually a new word (don't repeat the same word twice)
-    while (newWord === getAnswer) {
+    while (newWord === answer) {
       newWord = answerList[Math.floor(Math.random() * answerList.length)];
     }
 
@@ -211,7 +211,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
     setChatArray((prevChatArray) => [...prevChatArray, newChat]);
     timeoutUser(newChat.user);
 
-    if (word === getAnswer) {
+    if (word === answer) {
       //If it's the correct answer, prevent subsequent guesses and reset the game board
       setIsWordFound(true); // prevent subsequent guesses until the game has reset
       updateScore(newChat.user, wordLength); // give bonus points for getting the answer
@@ -230,10 +230,10 @@ const Game: React.FC<GameProps> = ({ client }) => {
     const { word, user } = newChat;
 
     if (
-      !getTimeoutStatus[user] && // User is not timed out
+      !timeoutStatus[user] && // User is not timed out
       !isWordFound && // Word hasn't already been found this round
       word.length === wordLength && // Word is the correct length
-      !getGuessArray.includes(word) && // Word isn't already guessed
+      !guessArray.includes(word) && // Word isn't already guessed
       wordList.includes(word) // Word is in the valid word list
     ) {
       handleValidGuess(newChat);
@@ -266,10 +266,10 @@ const Game: React.FC<GameProps> = ({ client }) => {
    * Call handleChatEntry when a new chat is added
    */
   useEffect(() => {
-    if (getLatestChat) {
-      handleChatEntry(getLatestChat);
+    if (latestChat) {
+      handleChatEntry(latestChat);
     }
-  }, [getLatestChat]);
+  }, [latestChat]);
 
   /**
    * On initial mounting, start listening for chat messages if connected to twitch, and do the set up for the first round.
@@ -303,7 +303,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
   return (
     <div className={styles.gameContainer}>
       <div className={styles.leftContainer}>
-        <Scoreboard getUserScores={getUserScores} />
+        <Scoreboard userScores={userScores} />
       </div>
       <div className={styles.middleContainer}>
         <div className={styles.header}>
@@ -311,13 +311,13 @@ const Game: React.FC<GameProps> = ({ client }) => {
           <h2>https://wordle-on-twitch.vercel.app/</h2>
         </div>
         <BigLetters
-          answer={getAnswer}
-          letterFoundArray={getLetterFoundArray}
+          answer={answer}
+          letterFoundArray={letterFoundArray}
           isWordFound={isWordFound}
           playCardSounds={playCardSounds}
         />
         <Keyboard
-          letterStatus={getLetterStatus}
+          letterStatus={letterStatus}
           playPoint1Sound={() => playSound(SOUNDS.pointSound1)}
           playPoint2Sound={() => playSound(SOUNDS.pointSound2)}
           playPoint3Sound={() => playSound(SOUNDS.pointSound3)}
@@ -325,12 +325,12 @@ const Game: React.FC<GameProps> = ({ client }) => {
       </div>
       <div className={styles.rightContainer}>
         <div className={styles.wordBlockContainer}>
-          {getChatArray.map((chatEntry, index) => (
+          {chatArray.map((chatEntry, index) => (
             <WordBlock
               key={index}
               chat={chatEntry}
               timeoutLength={TIMEOUT_LENGTH}
-              answer={getAnswer}
+              answer={answer}
               updateLetterStatus={updateLetterStatus}
               updateLetterFoundArray={updateLetterFoundArray}
               playWinSound={() => playSound(SOUNDS.winSound)}

@@ -12,13 +12,13 @@ const BigLetterItem: React.FC<BigLetterItemProps> = ({
   isLetterFound,
   width,
 }) => {
-  const setLetterClasses = (): string => {
+  const getLetterClasses = (): string => {
     return `${styles.letter} ${isLetterFound ? styles.green : ""}`.trim();
   };
 
   return (
     <div
-      className={setLetterClasses()}
+      className={getLetterClasses()}
       style={{ "--w": width } as React.CSSProperties}
     >
       <span className={styles.text}>{isLetterFound ? letter : ""}</span>

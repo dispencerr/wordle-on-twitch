@@ -27,7 +27,7 @@ const hexToRGB = (hexCode: string): RGBColor => {
 /**
  * Calculate the luminance of an RGB color object
  *
- * @param {RGBColor} rgb - The color whose luinance to calculate
+ * @param {RGBColor} rgb - The color whose luminance to calculate
  * @returns {number} - The luminance of the color
  */
 const rgbToLuminance = (rgb: RGBColor): number => {
@@ -59,7 +59,7 @@ const contrastRatio = (color1: RGBColor, color2: RGBColor): number => {
  * @param {string} hexCode - hex code of the inputted color
  * @returns {string} - hex code of the adjust contrast color
  */
-const adjustConstrast = (hexCode: string): string => {
+const adjustContrast = (hexCode: string): string => {
   const background = hexToRGB(BACKGROUND_COLOR);
   const color = hexToRGB(hexCode);
 
@@ -101,7 +101,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
   playWhooshSound,
 }) => {
   const { word, color, user } = chat;
-  const [getStatusArray, setStatusArray] = useState<LetterStatus[]>(
+  const [statusArray, setStatusArray] = useState<LetterStatus[]>(
     Array(word.length).fill(LetterStatus.Unset)
   ); // the status for each letter in the guess
 
@@ -164,7 +164,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
   /**
    * Play the animation of the bonus points for solving the word
    */
-  const animatesolveBonus = (): void => {
+  const animateSolveBonus = (): void => {
     const solveBonus = solveBonusRef.current;
     if (solveBonus) {
       const tl = gsap.timeline();
@@ -233,7 +233,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
     animateWordEntry();
     if (isCorrectAnswer) {
       animateLettersOnWin();
-      animatesolveBonus();
+      animateSolveBonus();
     }
   }, []);
 
@@ -247,7 +247,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
         ) : (
           <CooldownTimer timeoutLength={timeoutLength} />
         )}
-        <span className={styles.user} style={{ color: adjustConstrast(color) }}>
+        <span className={styles.user} style={{ color: adjustContrast(color) }}>
           {user.length <= USERNAME_TRIM_CUTOFF
             ? user
             : user.slice(0, MAXIMUM_USERNAME_CHARACTERS) + "..."}
@@ -257,7 +257,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
             <WordLetter
               key={index}
               letter={letter}
-              status={getStatusArray[index]}
+              status={statusArray[index]}
               length={word.length}
             />
           ))}

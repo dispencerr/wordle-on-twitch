@@ -15,8 +15,8 @@ export default function HomeClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [getClient, setClient] = useState<Client | null>(null);
-  const [getChannel, setChannel] = useState<string | null>(null);
+  const [client, setClient] = useState<Client | null>(null);
+  const [channel, setChannel] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
@@ -57,10 +57,10 @@ export default function HomeClient() {
   };
 
   useEffect(() => {
-    if (!getChannel) return;
+    if (!channel) return;
 
     const client = new tmi.Client({
-      channels: [getChannel],
+      channels: [channel],
     });
 
     setClient(client);
@@ -70,7 +70,7 @@ export default function HomeClient() {
     return () => {
       client.disconnect();
     };
-  }, [getChannel]);
+  }, [channel]);
 
   useEffect(() => {
     const channelParam = searchParams.get("channel");
@@ -107,7 +107,7 @@ export default function HomeClient() {
           <span>Connecting...</span>
         )
       ) : (
-        <Game client={getClient} />
+        <Game client={client} />
       )}
     </main>
   );

@@ -10,7 +10,7 @@ const StartingScreen: React.FC<StartingScreenProps> = ({
   connectToChannel,
   playOffline,
 }) => {
-  const [getChannel, setChannel] = useState(""); // Current connected channel
+  const [channel, setChannel] = useState(""); // Current connected channel
 
   /**
    * Update the state when the input field changes
@@ -26,7 +26,7 @@ const StartingScreen: React.FC<StartingScreenProps> = ({
    *
    * @param event
    */
-  const handleKeyPress = (event: React.KeyboardEvent) => {
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter") {
       handleButtonClick();
     }
@@ -36,7 +36,7 @@ const StartingScreen: React.FC<StartingScreenProps> = ({
    * When the connect button is clicked, call the function to connect to the channel that's entered
    */
   const handleButtonClick = () => {
-    connectToChannel(getChannel.toLowerCase());
+    connectToChannel(channel.toLowerCase());
   };
 
   /**
@@ -57,8 +57,8 @@ const StartingScreen: React.FC<StartingScreenProps> = ({
           name="userInput"
           className={styles.input}
           onChange={handleInputChange}
-          onKeyDown={handleKeyPress}
-          value={getChannel}
+          onKeyDown={handleKeyDown}
+          value={channel}
         ></input>
         <button className={styles.button} onClick={handleButtonClick}>
           Connect

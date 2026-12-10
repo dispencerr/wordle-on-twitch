@@ -11,7 +11,7 @@ const EntryField: React.FC<EntryFieldProps> = ({
   handleChatEntry,
   wordLength,
 }) => {
-  const [getWord, setWord] = useState(""); // Current value of the entry field
+  const [entry, setEntry] = useState(""); // Current value of the entry field
 
   /**
    * Update the state when the input field changes
@@ -19,7 +19,7 @@ const EntryField: React.FC<EntryFieldProps> = ({
    * @param event
    */
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setWord(event.target.value);
+    setEntry(event.target.value);
   };
 
   /**
@@ -27,7 +27,7 @@ const EntryField: React.FC<EntryFieldProps> = ({
    *
    * @param event
    */
-  const handleKeyPress = (event: React.KeyboardEvent) => {
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter") {
       handleButtonClick();
     }
@@ -37,9 +37,9 @@ const EntryField: React.FC<EntryFieldProps> = ({
    * When the submit button is clicked, call the function to process the chat entry
    */
   const handleButtonClick = () => {
-    const word = getWord.toLowerCase();
-    if (getWord.length === wordLength) {
-      setWord(""); //Clear input field
+    const word = entry.toLowerCase();
+    if (entry.length === wordLength) {
+      setEntry(""); //Clear input field
       const newChatMessage: Chat = {
         word: word,
         user: "User",
@@ -59,8 +59,8 @@ const EntryField: React.FC<EntryFieldProps> = ({
         className={styles.entryField}
         maxLength={wordLength}
         onChange={handleInputChange}
-        onKeyDown={handleKeyPress}
-        value={getWord}
+        onKeyDown={handleKeyDown}
+        value={entry}
       ></input>
       <button className={styles.entryButton} onClick={handleButtonClick}>
         Enter

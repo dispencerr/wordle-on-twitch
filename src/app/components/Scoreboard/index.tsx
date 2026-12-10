@@ -2,12 +2,12 @@ import { UserScoresObject } from "@/app/types/types";
 import styles from "./index.module.scss";
 
 type ScoreboardProps = {
-  getUserScores: UserScoresObject;
+  userScores: UserScoresObject;
 };
 
-const Scoreboard: React.FC<ScoreboardProps> = ({ getUserScores }) => {
+const Scoreboard: React.FC<ScoreboardProps> = ({ userScores }) => {
   // Sort scores in descending order
-  const sortedScores = Object.entries(getUserScores).sort(
+  const sortedScores = Object.entries(userScores).sort(
     (a, b) => b[1] - a[1]
   );
 
