@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
+import "@/app/styles/globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
 

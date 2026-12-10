@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./page.module.scss";
-import "@/app/styles/globals.css";
 import Game from "@/app/components/Game";
 import StartingScreen from "@/app/components/StartingScreen";
 import tmi, { Client } from "tmi.js";
