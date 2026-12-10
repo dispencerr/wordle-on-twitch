@@ -2,9 +2,23 @@
 
 A wordle-like game that reads Twitch chat for guesses and gives points.
 
-Add https://wordle-on-twitch.vercel.app/?channel=[YourTwitchUsername] as a browser source in your streaming application. Recommended size is 1920x1080 and downsize to fit your layout.
+## Setup
+
+Add your channel's page as a browser source in your streaming application (OBS, Streamlabs, etc.):
+
+```
+https://wordle-on-twitch.vercel.app/YourTwitchUsername
+```
+
+Recommended size is 1920x1080, scaled down to fit your layout.
 
 Note that the game is not synchronized across instances, so the only meaningful way to play is for the streamer to use a browser source or share their screen to play. Giving the URL to people in chat will not show them the same game as the streamer.
+
+## How to play
+
+Chatters guess by typing a 5-letter word in chat. Only valid English words count, and each word can only be guessed once per round. After guessing, a chatter has to wait 3 seconds before their next guess counts.
+
+When someone solves the word, a new round starts automatically a few seconds later. Scores carry over between rounds until the page is reloaded.
 
 ## Scoring
 
