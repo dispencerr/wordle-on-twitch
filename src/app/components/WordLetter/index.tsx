@@ -8,12 +8,15 @@ type WordLetterProps = {
   length: number;
 };
 
+const STATUS_CLASSES: Partial<Record<LetterStatus, string>> = {
+  [LetterStatus.LetterInCorrectPlace]: styles.green,
+  [LetterStatus.LetterInWrongPlace]: styles.yellow,
+};
+
 const WordLetter = ({ letter, status, length }: WordLetterProps) => {
   return (
     <div
-      className={`${styles.letter} ${
-        status === LetterStatus.LetterInCorrectPlace && styles.green
-      } ${status === LetterStatus.LetterInWrongPlace && styles.yellow}`}
+      className={`${styles.letter} ${STATUS_CLASSES[status] ?? ""}`}
       style={
         {
           "--w": `calc(min(60px, 3.75vw) * 5 / ${length})`,

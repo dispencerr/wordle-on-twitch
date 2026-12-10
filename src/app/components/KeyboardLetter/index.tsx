@@ -9,6 +9,13 @@ type KeyboardLetterProps = {
   playPointSound: (status: LetterStatus) => void;
 };
 
+const STATUS_CLASSES: Partial<Record<LetterStatus, string>> = {
+  [LetterStatus.LetterInCorrectPlace]: styles.green,
+  [LetterStatus.LetterInWrongPlace]: styles.yellow,
+  [LetterStatus.LetterNotInWord]: styles.black
+};
+
+
 const KeyboardLetter = ({
   letter,
   status,
@@ -71,14 +78,7 @@ const KeyboardLetter = ({
 
   return (
     <div
-      className={`${styles.letter} ${status === LetterStatus.LetterInCorrectPlace
-        ? styles.green
-        : status === LetterStatus.LetterInWrongPlace
-          ? styles.yellow
-          : status === LetterStatus.LetterNotInWord
-            ? styles.black
-            : ""
-        }`}
+      className={`${styles.letter} ${STATUS_CLASSES[status] ?? ""}`}
     >
       <div ref={scoreRef} className={getScoreClasses()}>
         +{scoreChangeAmount}
