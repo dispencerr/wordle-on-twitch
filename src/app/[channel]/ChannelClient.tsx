@@ -6,39 +6,43 @@ import tmi, { Client } from "tmi.js";
 import styles from "../page.module.scss";
 import Game from "@/app/components/Game";
 
-const CONNECTION_RETRY_INTERVAL = 500;
-const MAX_CONNECTION_TRIES = 5;
+const CONNECTION_TIMEOUT = 3000; // How long to wait for the channel to be joined, in milliseconds
 
 type ConnectionStatus = "connecting" | "connected" | "failed";
 
 /**
- * Poll until the client has joined its channel, giving up after MAX_CONNECTION_TRIES
+ * Wait for the client to join its channel, giving up after CONNECTION_TIMEOUT
  *
- * @param {Client} client - The client to check
- * @param {() => void} onConnected - Called once the client has joined the channel
- * @param {() => void} onFailed - Called if the client never joins the channel
- * @returns {() => void} - Function that stops polling
+ * @param {Client} client - The client to watch
+ * @param {() => void} onConnected - Called as soon as the client has joined the channel
+ * @param {() => void} onFailed - Called if the client hasn't joined in time
+ * @returns {() => void} - Function that stops waiting
  */
-const startConnectionPolling = (
+const waitForJoin = (
   client: Client,
   onConnected: () => void,
   onFailed: () => void
 ): (() => void) => {
-  let connectionTries = 0;
+  const stopWaiting = () => {
+    clearTimeout(timeout);
+    client.removeListener("join", onJoin);
+  };
 
-  const interval = setInterval(() => {
-    if (client.getChannels().length > 0) {
-      clearInterval(interval);
-      onConnected();
-    } else if (connectionTries >= MAX_CONNECTION_TRIES) {
-      clearInterval(interval);
-      onFailed();
-    } else {
-      connectionTries++;
-    }
-  }, CONNECTION_RETRY_INTERVAL);
+  // tmi.js emits "join" for every user who joins; self is true when it's this client
+  const onJoin = (_channel: string, _username: string, self: boolean) => {
+    if (!self) return;
+    stopWaiting();
+    onConnected();
+  };
 
-  return () => clearInterval(interval);
+  const timeout = setTimeout(() => {
+    stopWaiting();
+    onFailed();
+  }, CONNECTION_TIMEOUT);
+
+  client.on("join", onJoin);
+
+  return stopWaiting;
 };
 
 type ChannelClientProps = {
@@ -56,7 +60,7 @@ const ChannelClient = ({ channel }: ChannelClientProps) => {
   });
 
   const onConnectionFailed = useEffectEvent((failedClient: Client) => {
-    failedClient.disconnect().catch(() => {}); // Stop tmi.js from retrying in the background
+    failedClient.disconnect().catch(() => { }); // Stop tmi.js from retrying in the background
     setStatus("failed");
   });
 
@@ -73,17 +77,19 @@ const ChannelClient = ({ channel }: ChannelClientProps) => {
       channels: [channel],
     });
 
-    // Failures are reported by the polling below, so the promise's own error isn't needed
-    newClient.connect().catch(() => {});
-    const stopPolling = startConnectionPolling(
+    // Listen before connecting so the join can't be missed
+    const stopWaiting = waitForJoin(
       newClient,
       () => onConnected(newClient),
       () => onConnectionFailed(newClient)
     );
 
+    // Failures are reported by waitForJoin's timeout, so the promise's own error isn't needed
+    newClient.connect().catch(() => { });
+
     return () => {
-      stopPolling();
-      newClient.disconnect().catch(() => {}); // Rejects if already disconnected
+      stopWaiting();
+      newClient.disconnect().catch(() => { }); // Rejects if already disconnected
     };
   }, [channel, attempt]);
 
