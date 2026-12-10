@@ -5,7 +5,7 @@ type ScoreboardProps = {
   userScores: UserScoresObject;
 };
 
-const Scoreboard: React.FC<ScoreboardProps> = ({ userScores }) => {
+const Scoreboard = ({ userScores }: ScoreboardProps) => {
   // Sort scores in descending order
   const sortedScores = Object.entries(userScores).sort(
     (a, b) => b[1] - a[1]

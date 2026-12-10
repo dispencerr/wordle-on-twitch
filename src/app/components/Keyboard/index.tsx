@@ -15,12 +15,12 @@ type KeyboardProps = {
   playPoint3Sound: () => void;
 };
 
-const Keyboard: React.FC<KeyboardProps> = ({
+const Keyboard = ({
   letterStatus,
   playPoint1Sound,
   playPoint2Sound,
   playPoint3Sound,
-}) => {
+}: KeyboardProps) => {
   return (
     <div className={styles.keyboard}>
       {LETTER_ROWS.map((row) => (

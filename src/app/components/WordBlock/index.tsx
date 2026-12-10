@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, RefObject } from "react";
+import { useState, useEffect, useRef, RefObject } from "react";
 import styles from "./index.module.scss";
 import WordLetter from "../WordLetter";
 import CooldownTimer from "../CooldownTimer";
@@ -91,7 +91,7 @@ type WordBlockProps = {
   playWhooshSound: () => void;
 };
 
-const WordBlock: React.FC<WordBlockProps> = ({
+const WordBlock = ({
   chat,
   timeoutLength,
   answer,
@@ -99,7 +99,7 @@ const WordBlock: React.FC<WordBlockProps> = ({
   updateLetterFoundArray,
   playWinSound,
   playWhooshSound,
-}) => {
+}: WordBlockProps) => {
   const { word, color, user } = chat;
   const [statusArray, setStatusArray] = useState<LetterStatus[]>(
     Array(word.length).fill(LetterStatus.Unset)

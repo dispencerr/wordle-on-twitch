@@ -7,10 +7,10 @@ type EntryFieldProps = {
   wordLength: number;
 };
 
-const EntryField: React.FC<EntryFieldProps> = ({
+const EntryField = ({
   handleChatEntry,
   wordLength,
-}) => {
+}: EntryFieldProps) => {
   const [entry, setEntry] = useState(""); // Current value of the entry field
 
   /**

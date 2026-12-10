@@ -8,7 +8,7 @@ type WordLetterProps = {
   length: number;
 };
 
-const WordLetter: React.FC<WordLetterProps> = ({ letter, status, length }) => {
+const WordLetter = ({ letter, status, length }: WordLetterProps) => {
   return (
     <div
       className={`${styles.letter} ${

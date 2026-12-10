@@ -1,4 +1,4 @@
-import React, { RefObject, useEffect, useRef } from "react";
+import { RefObject, useEffect, useRef } from "react";
 import styles from "./index.module.scss";
 import BigLetter from "../BigLetterItem";
 import { gsap } from "gsap";
@@ -12,12 +12,12 @@ type BigLettersProps = {
 
 const LETTER_MARGIN_RIGHT = "min(20px, 1.25vw)";
 
-const BigLetters: React.FC<BigLettersProps> = ({
+const BigLetters = ({
   answer,
   letterFoundArray,
   isWordFound,
   playCardSounds,
-}) => {
+}: BigLettersProps) => {
   const answerLettersArray = answer.split("");
   const contRef: RefObject<HTMLDivElement | null> = useRef(null);
 

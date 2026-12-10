@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import styles from "./index.module.scss";
 import Scoreboard from "../Scoreboard";
 import Keyboard from "../Keyboard";
@@ -57,7 +57,7 @@ type GameProps = {
   client: Client | null;
 };
 
-const Game: React.FC<GameProps> = ({ client }) => {
+const Game = ({ client }: GameProps) => {
   const [answer, setAnswer] = useState(""); // The current word solution
   const [guessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
   const [chatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
@@ -82,7 +82,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
       ...prevObject,
       [user]: true,
     }));
-    setTimeout(function () {
+    setTimeout(() => {
       setTimeoutStatus((prevObject) => ({
         ...prevObject,
         [user]: false,
@@ -143,7 +143,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
   ) => {
     let scoreChange = 0;
 
-    Object.keys(statusObject).forEach(function (letter) {
+    Object.keys(statusObject).forEach((letter) => {
       if (letterStatus[letter] < statusObject[letter]) {
         // Only update if the status has increased in value
         const letterDifference = statusObject[letter] - letterStatus[letter];
@@ -215,7 +215,7 @@ const Game: React.FC<GameProps> = ({ client }) => {
       //If it's the correct answer, prevent subsequent guesses and reset the game board
       setIsWordFound(true); // prevent subsequent guesses until the game has reset
       updateScore(newChat.user, wordLength); // give bonus points for getting the answer
-      setTimeout(function () {
+      setTimeout(() => {
         reset();
       }, BETWEEN_ROUND_DELAY);
     }

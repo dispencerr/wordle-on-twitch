@@ -11,13 +11,13 @@ type KeyboardLetterProps = {
   playPoint3Sound: () => void;
 };
 
-const KeyboardLetter: React.FC<KeyboardLetterProps> = ({
+const KeyboardLetter = ({
   letter,
   status,
   playPoint1Sound,
   playPoint2Sound,
   playPoint3Sound,
-}) => {
+}: KeyboardLetterProps) => {
   const scoreRef: RefObject<HTMLDivElement | null> = useRef(null);
   const [previousStatus, setPreviousStatus] = useState(LetterStatus.Unset);
   const [scoreChangeAmount, setScoreChangeAmount] = useState<number>(0);

@@ -7,11 +7,11 @@ type BigLetterItemProps = {
   width: string;
 };
 
-const BigLetterItem: React.FC<BigLetterItemProps> = ({
+const BigLetterItem = ({
   letter,
   isLetterFound,
   width,
-}) => {
+}: BigLetterItemProps) => {
   const getLetterClasses = (): string => {
     return `${styles.letter} ${isLetterFound ? styles.green : ""}`.trim();
   };

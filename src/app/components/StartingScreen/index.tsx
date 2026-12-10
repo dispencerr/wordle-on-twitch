@@ -6,10 +6,10 @@ type StartingScreenProps = {
   playOffline: () => void;
 };
 
-const StartingScreen: React.FC<StartingScreenProps> = ({
+const StartingScreen = ({
   connectToChannel,
   playOffline,
-}) => {
+}: StartingScreenProps) => {
   const [channel, setChannel] = useState(""); // Current connected channel
 
   /**
