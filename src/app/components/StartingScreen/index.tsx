@@ -59,7 +59,7 @@ const StartingScreen = ({
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           value={channel}
-        ></input>
+        />
         <button className={styles.button} onClick={handleButtonClick}>
           Connect
         </button>

@@ -61,7 +61,7 @@ const EntryField = ({
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         value={entry}
-      ></input>
+      />
       <button className={styles.entryButton} onClick={handleButtonClick}>
         Enter
       </button>
