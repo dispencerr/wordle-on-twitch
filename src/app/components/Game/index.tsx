@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useEffectEvent } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import styles from "./index.module.scss";
 import Scoreboard from "../Scoreboard";
 import Keyboard from "../Keyboard";
@@ -68,23 +68,77 @@ const playPointSound = (status: LetterStatus): void => {
 }
 
 const VALID_GUESSES = new Set(wordList);
+const WORD_LENGTH = 5; // Length of the solution and valid guesses
+const KEYBOARD_LETTERS = "qwertyuiopasdfghjklzxcvbnm";
+
+/**
+ * Pick a random answer, never repeating the previous one
+ *
+ * @param {string} previousAnswer - The answer to avoid
+ * @returns {string} - The new answer
+ */
+const pickRandomAnswer = (previousAnswer = ""): string => {
+  let newWord = previousAnswer;
+  while (newWord === previousAnswer) {
+    newWord = answerList[Math.floor(Math.random() * answerList.length)];
+  }
+  return newWord;
+};
+
+/**
+ * Status of every keyboard letter at the start of a round, all set as "unset"
+ */
+const createLetterStatus = (): LetterStatusObject =>
+  Object.fromEntries(
+    KEYBOARD_LETTERS.split("").map((letter) => [letter, LetterStatus.Unset])
+  );
+
+/**
+ * Found status of each letter of the answer at the start of a round, all not found
+ */
+const createLetterFoundArray = (): boolean[] => Array(WORD_LENGTH).fill(false);
 
 type GameProps = {
   client: Client | null;
 };
 
 const Game = ({ client }: GameProps) => {
-  const [answer, setAnswer] = useState(""); // The current word solution
+  const [answer, setAnswer] = useState(() => pickRandomAnswer()); // The current word solution
   const [guessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
   const [chatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
-  const [letterFoundArray, setLetterFoundArray] = useState<boolean[]>([]); // Array detecting the found status of each individual letter in the solution
-  const [letterStatus, setLetterStatus] = useState<LetterStatusObject>({}); // Object tracking the status of each letter in the alphabet for this round
+  const [letterFoundArray, setLetterFoundArray] = useState(createLetterFoundArray); // Array detecting the found status of each individual letter in the solution
+  const [letterStatus, setLetterStatus] = useState(createLetterStatus); // Object tracking the status of each letter in the alphabet for this round
   const [timeoutStatus, setTimeoutStatus] = useState<TimeoutStatusObject>(
     {}
   ); // Object tracking the timeout status of each user
   const [userScores, setUserScores] = useState<UserScoresObject>({}); // Object tracking the scores of each user
   const [isWordFound, setIsWordFound] = useState(false); // Turns true after the word has been solved, blocking guesses until the round is reset
-  const wordLength = 5; // Length of the solution and valid guesses
+  const timeoutsRef = useRef(new Set<number>()); // Pending timeouts, cleared on unmount
+
+  /**
+   * setTimeout that is automatically cancelled if the game unmounts before it fires
+   *
+   * @param {() => void} callback - Function to run after the delay
+   * @param {number} delay - Delay in milliseconds
+   */
+  const scheduleTimeout = (callback: () => void, delay: number) => {
+    const id = window.setTimeout(() => {
+      timeoutsRef.current.delete(id);
+      callback();
+    }, delay);
+    timeoutsRef.current.add(id);
+  };
+
+  /**
+   * Clear any pending timeouts when the game unmounts
+   */
+  useEffect(() => {
+    const timeouts = timeoutsRef.current;
+    return () => {
+      timeouts.forEach((id) => window.clearTimeout(id));
+      timeouts.clear();
+    };
+  }, []);
 
   /**
    * Time out a user, preventing them from guessing for the TIMEOUT_LENGTH variable
@@ -96,27 +150,12 @@ const Game = ({ client }: GameProps) => {
       ...prevObject,
       [user]: true,
     }));
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setTimeoutStatus((prevObject) => ({
         ...prevObject,
         [user]: false,
       }));
     }, TIMEOUT_LENGTH);
-  };
-
-  /**
-   * Reset the object keeping track of the status of each letter in the alphabet, setting them all as "unset"
-   */
-  const initializeLetterStatus = () => {
-    const qwertyAlphabet = "qwertyuiopasdfghjklzxcvbnm";
-    const tempLetterStatus = qwertyAlphabet
-      .split("")
-      .reduce<LetterStatusObject>((acc, letter) => {
-        acc[letter] = LetterStatus.Unset;
-        return acc;
-      }, {});
-
-    setLetterStatus(tempLetterStatus);
   };
 
   /**
@@ -187,28 +226,14 @@ const Game = ({ client }: GameProps) => {
   };
 
   /**
-   * Set the answer to a new random word from the list
-   */
-  const setAnswerAsRandomWord = () => {
-    let newWord = answer;
-
-    // Make sure it's actually a new word (don't repeat the same word twice)
-    while (newWord === answer) {
-      newWord = answerList[Math.floor(Math.random() * answerList.length)];
-    }
-
-    setAnswer(newWord);
-  };
-
-  /**
    * Reset the game board after a word is solved
    */
   const reset = () => {
-    setAnswerAsRandomWord();
+    setAnswer((previousAnswer) => pickRandomAnswer(previousAnswer));
     setGuessArray([]);
     setChatArray([]);
-    initializeLetterStatus();
-    setLetterFoundArray(Array(wordLength).fill(false));
+    setLetterStatus(createLetterStatus());
+    setLetterFoundArray(createLetterFoundArray());
     setIsWordFound(false);
     setTimeoutStatus({});
   };
@@ -228,10 +253,8 @@ const Game = ({ client }: GameProps) => {
     if (word === answer) {
       //If it's the correct answer, prevent subsequent guesses and reset the game board
       setIsWordFound(true); // prevent subsequent guesses until the game has reset
-      updateScore(newChat.user, wordLength); // give bonus points for getting the answer
-      setTimeout(() => {
-        reset();
-      }, BETWEEN_ROUND_DELAY);
+      updateScore(newChat.user, WORD_LENGTH); // give bonus points for getting the answer
+      scheduleTimeout(reset, BETWEEN_ROUND_DELAY);
     }
   };
 
@@ -246,7 +269,7 @@ const Game = ({ client }: GameProps) => {
     if (
       !timeoutStatus[user] && // User is not timed out
       !isWordFound && // Word hasn't already been found this round
-      word.length === wordLength && // Word is the correct length
+      word.length === WORD_LENGTH && // Word is the correct length
       !guessArray.includes(word) && // Word isn't already guessed
       VALID_GUESSES.has(word) // Word is in the valid word list
     ) {
@@ -258,7 +281,7 @@ const Game = ({ client }: GameProps) => {
    * Play the "cardSound" once for each letter in the word
    */
   const playCardSounds = () => {
-    let count = wordLength;
+    let count = WORD_LENGTH;
 
     const cardSoundFile = new Audio(SOUNDS.cardSound.file);
     cardSoundFile.volume = SOUNDS.cardSound.volume;
@@ -269,7 +292,7 @@ const Game = ({ client }: GameProps) => {
 
       count -= 1;
       if (count > 0) {
-        setTimeout(playCardSound, 100);
+        scheduleTimeout(playCardSound, 100);
       }
     };
 
@@ -303,12 +326,9 @@ const Game = ({ client }: GameProps) => {
   }, [client]);
 
   /**
-   * Initial setup
+   * Preload the sounds once when the game starts
    */
   useEffect(() => {
-    setAnswerAsRandomWord();
-    setLetterFoundArray(Array(wordLength).fill(false));
-    initializeLetterStatus();
     preloadSounds();
   }, []);
 
@@ -351,7 +371,7 @@ const Game = ({ client }: GameProps) => {
         {!client && (
           <EntryField
             handleChatEntry={handleChatEntry}
-            wordLength={wordLength}
+            wordLength={WORD_LENGTH}
           />
         )}
       </div>

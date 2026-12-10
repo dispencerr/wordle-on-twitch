@@ -32,7 +32,10 @@ const CooldownTimer = ({ timeoutLength }: CooldownTimerProps) => {
       ease: "linear",
     });
 
-  }, []);
+    return () => {
+      tl.kill();
+    };
+  }, [timeoutLength]);
 
   return <div ref={timerCircleRef} className={styles.cooldownTimer}></div>;
 };

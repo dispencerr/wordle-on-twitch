@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, RefObject } from "react";
 import styles from "./index.module.scss";
 import WordLetter from "../WordLetter";
 import CooldownTimer from "../CooldownTimer";
@@ -81,6 +81,46 @@ const adjustContrast = (hexCode: string): string => {
     .join("")}`;
 };
 
+/**
+ * Compare a guessed word with the answer and get the status of each letter in the guess
+ *
+ * @param {string} word - The guessed word
+ * @param {string} answer - The answer
+ * @returns {LetterStatus[]} - The status of each letter in the guess
+ */
+const evaluateGuess = (word: string, answer: string): LetterStatus[] => {
+  const wordLetterArray = word.split("");
+  const answerCheckArray = answer.split("");
+  const statusArray: LetterStatus[] = Array(word.length).fill(
+    LetterStatus.LetterNotInWord
+  ); // Assume all letters are incorrect by default
+
+  // Loop through the letters and check if correct letter is in correct space
+  for (let i = 0; i < wordLetterArray.length; i++) {
+    if (wordLetterArray[i] === answerCheckArray[i]) {
+      statusArray[i] = LetterStatus.LetterInCorrectPlace;
+      answerCheckArray[i] = "-"; //Prevent further checks from counting this found letter
+    }
+  }
+  // Loop through the letters and check if the letter exists in other spaces
+  for (let i = 0; i < answerCheckArray.length; i++) {
+    let letterFound = false;
+    //Check other letters in answer
+    for (let j = 0; j < wordLetterArray.length && !letterFound; j++) {
+      if (
+        wordLetterArray[i] === answerCheckArray[j] &&
+        statusArray[i] !== LetterStatus.LetterInCorrectPlace
+      ) {
+        statusArray[i] = LetterStatus.LetterInWrongPlace;
+        answerCheckArray[j] = "-";
+        letterFound = true;
+      }
+    }
+  }
+
+  return statusArray;
+};
+
 type WordBlockProps = {
   chat: Chat;
   timeoutLength: number;
@@ -101,11 +141,8 @@ const WordBlock = ({
   playWhooshSound,
 }: WordBlockProps) => {
   const { word, color, user } = chat;
-  const [statusArray, setStatusArray] = useState<LetterStatus[]>(
-    Array(word.length).fill(LetterStatus.Unset)
-  ); // the status for each letter in the guess
+  const statusArray = evaluateGuess(word, answer); // the status for each letter in the guess
 
-  const answerLetterArray = answer.split(""); // Array of each letter in the answer string
   const wordLetterArray = word.split(""); // Array of each letter in the guess string
   const solveBonus = word.length; // Bonus points for solving the word
   const isCorrectAnswer = word === answer;
@@ -114,52 +151,21 @@ const WordBlock = ({
   const solveBonusRef: RefObject<HTMLDivElement | null> = useRef(null);
 
   /**
-   * Compare the guessed word with the answer and adjust the statusArray based on whether each letter is in the answer and in the right place
+   * Send this guess's letter statuses to the game component to update the keyboard, scores and big letters
    */
-  const initializeStatusArray = (): void => {
-    const letterStatusArrayForWord: LetterStatus[] = Array(word.length).fill(
-      LetterStatus.LetterNotInWord
-    ); // Assume all letters are incorrect by default
-    const answerCheckArray = [...answerLetterArray];
-
-    //Loop through the letters and check if correct letter is in correct space
-    for (let i = 0; i < wordLetterArray.length; i++) {
-      if (wordLetterArray[i] === answerCheckArray[i]) {
-        letterStatusArrayForWord[i] = LetterStatus.LetterInCorrectPlace;
-        answerCheckArray[i] = "-"; //Prevent further checks from counting this found letter
-      }
-    }
-    //Loop through the letters and check if the letter exists in other spaces
-    for (let i = 0; i < answerCheckArray.length; i++) {
-      let letterFound = false;
-      //Check other letters in answer
-      for (let j = 0; j < wordLetterArray.length && !letterFound; j++) {
-        if (
-          wordLetterArray[i] === answerCheckArray[j] &&
-          letterStatusArrayForWord[i] !== LetterStatus.LetterInCorrectPlace
-        ) {
-          letterStatusArrayForWord[i] = LetterStatus.LetterInWrongPlace;
-          answerCheckArray[j] = "-";
-          letterFound = true;
-        }
-      }
-    }
-
-    setStatusArray([...letterStatusArrayForWord]);
-
-    //send letter data to game component to update keyboard
+  const reportGuessToGame = useEffectEvent((): void => {
     const letterStatusUpdate: LetterStatusObject = {};
     for (let i = 0; i < wordLetterArray.length; i++) {
       if (
         !letterStatusUpdate[wordLetterArray[i]] ||
-        letterStatusUpdate[wordLetterArray[i]] < letterStatusArrayForWord[i] // If the same letter is found multiple times, get points for the higher value status
+        letterStatusUpdate[wordLetterArray[i]] < statusArray[i] // If the same letter is found multiple times, get points for the higher value status
       ) {
-        letterStatusUpdate[wordLetterArray[i]] = letterStatusArrayForWord[i];
+        letterStatusUpdate[wordLetterArray[i]] = statusArray[i];
       }
     }
     updateLetterStatus(letterStatusUpdate, user);
-    updateLetterFoundArray(letterStatusArrayForWord);
-  };
+    updateLetterFoundArray(statusArray);
+  });
 
   /**
    * Play the animation of the bonus points for solving the word
@@ -226,15 +232,28 @@ const WordBlock = ({
   };
 
   /**
-   * Update the status array and play the animations when the component is generated
+   * Play the entry animations, plus the win animations if this guess is the answer
    */
-  useEffect(() => {
-    initializeStatusArray();
+  const playEntryAnimations = useEffectEvent((): void => {
     animateWordEntry();
     if (isCorrectAnswer) {
       animateLettersOnWin();
       animateSolveBonus();
     }
+  });
+
+  /**
+   * Report the guess and play the animations when the component is generated
+   */
+  useEffect(() => {
+    reportGuessToGame();
+
+    // Collect the animations so they can be stopped on unmount
+    const ctx = gsap.context(() => {
+      playEntryAnimations();
+    });
+
+    return () => ctx.kill();
   }, []);
 
   return (

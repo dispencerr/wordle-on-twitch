@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, RefObject } from "react";
+import { useState, useEffect, useEffectEvent, useRef, RefObject } from "react";
 import styles from "./index.module.scss";
 import { gsap } from "gsap";
 import { LetterStatus } from "@/app/types/enums";
@@ -22,8 +22,19 @@ const KeyboardLetter = ({
   playPointSound
 }: KeyboardLetterProps) => {
   const scoreRef: RefObject<HTMLDivElement | null> = useRef(null);
-  const [previousStatus, setPreviousStatus] = useState(LetterStatus.Unset);
+  const [previousStatus, setPreviousStatus] = useState(status);
   const [scoreChangeAmount, setScoreChangeAmount] = useState<number>(0);
+
+  // When the status changes, record how many points it was worth.
+  // Done during render rather than in an effect, so the new amount is shown in the same render.
+  // Each letter status has a corresponding value, so the difference between them is the score.
+  if (status !== previousStatus) {
+    setPreviousStatus(status);
+    // A change back to "unset" means a new round started, so there's no score to show
+    setScoreChangeAmount(
+      status === LetterStatus.Unset ? 0 : status - previousStatus
+    );
+  }
 
   const getScoreClasses = (): string => {
     const statusClasses: Partial<Record<LetterStatus, string>> = {
@@ -34,45 +45,50 @@ const KeyboardLetter = ({
     return `${styles.score} ${statusClasses[status] || ""}`.trim();
   };
 
+  const gsapContextRef = useRef<gsap.Context | null>(null); // Collects this letter's animations
+
+  /**
+   * Create a GSAP context for the lifetime of the component, and stop its animations on unmount.
+   * Declared before the status effect so the context exists when the first animation runs.
+   */
+  useEffect(() => {
+    const ctx = gsap.context(() => {});
+    gsapContextRef.current = ctx;
+    return () => ctx.kill();
+  }, []);
+
   /**
    * Play the animation for the score event based on what the letter status has changed to
    *
    * @param {LetterStatus} status - The new letter status
    */
-  const animateScore = (status: LetterStatus) => {
-    const score = scoreRef.current;
-    const tl = gsap.timeline();
-    tl.fromTo(score, { opacity: 0 }, { opacity: 0, duration: 0.5 });
-    tl.fromTo(
-      score,
-      { opacity: 1, y: 0 },
-      {
-        opacity: 0,
-        y: -30,
-        ease: "linear",
-        duration: 1.5,
-        onStart: () => {
-          playPointSound(status)
-        },
-      }
-    );
-  };
+  const animateScore = useEffectEvent((status: LetterStatus) => {
+    gsapContextRef.current?.add(() => {
+      const score = scoreRef.current;
+      const tl = gsap.timeline();
+      tl.fromTo(score, { opacity: 0 }, { opacity: 0, duration: 0.5 });
+      tl.fromTo(
+        score,
+        { opacity: 1, y: 0 },
+        {
+          opacity: 0,
+          y: -30,
+          ease: "linear",
+          duration: 1.5,
+          onStart: () => {
+            playPointSound(status)
+          },
+        }
+      );
+    });
+  });
 
   /**
-   * When the letter status changes, update the scoring amount and play the scoring animation if necessary
+   * When the letter status increases, play the scoring animation (text color is based on the new status)
    */
   useEffect(() => {
-    const scoreDifference = status - previousStatus; // Each letter status has a corresponding value; subtract the previous status from the new status to get the value difference
-    if (status === LetterStatus.Unset) {
-      // If the status was changed to "unset", then the keyboard was reset because a new round started
-      setScoreChangeAmount(0);
-      setPreviousStatus(LetterStatus.Unset);
-    } else if (scoreDifference !== 0) {
-      setScoreChangeAmount(scoreDifference);
-      // Play the animation, text color based on the new status
+    if (status !== LetterStatus.Unset) {
       animateScore(status);
-      // Update the PreviousStatus state for the next time the score change is calculated
-      setPreviousStatus(status);
     }
   }, [status]);
 

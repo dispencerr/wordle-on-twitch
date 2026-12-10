@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from "react";
+import { RefObject, useEffect, useEffectEvent, useRef } from "react";
 import styles from "./index.module.scss";
 import BigLetter from "../BigLetterItem";
 import { gsap } from "gsap";
@@ -24,7 +24,7 @@ const BigLetters = ({
   /**
    * Animate the letters leaving the board
    */
-  const bringLettersOut = () => {
+  const bringLettersOut = useEffectEvent(() => {
     const letterContainer = contRef.current;
     if (letterContainer && letterContainer.children.length) {
       const letters = letterContainer.children;
@@ -42,12 +42,12 @@ const BigLetters = ({
         }
       );
     }
-  };
+  });
 
   /**
    * Animate the letters entering the board
    */
-  const bringLettersIn = () => {
+  const bringLettersIn = useEffectEvent(() => {
     const letterContainer = contRef.current;
     if (letterContainer && letterContainer.children.length) {
       const letters = letterContainer.children;
@@ -64,18 +64,24 @@ const BigLetters = ({
         }
       );
     }
-  };
+  });
 
   /**
-   * Bring the letters in or out when the value of isWordFound changes and on the initial mounting of the component
+   * Bring the letters in or out when the value of isWordFound changes and when a new answer's letters are rendered.
+   * bringLettersIn/bringLettersOut are effect events, so they always see the latest props and are not dependencies.
    */
   useEffect(() => {
-    if (isWordFound === false) {
-      bringLettersIn();
-    } else {
-      bringLettersOut();
-    }
-  }, [isWordFound, contRef?.current?.children]);
+    // Collect the animations so they can be stopped on cleanup
+    const ctx = gsap.context(() => {
+      if (isWordFound === false) {
+        bringLettersIn();
+      } else {
+        bringLettersOut();
+      }
+    });
+
+    return () => ctx.kill();
+  }, [isWordFound, answer]);
 
   return (
     <div className={styles.bigLetters} ref={contRef}>
@@ -84,9 +90,8 @@ const BigLetters = ({
           key={index}
           letter={letter}
           isLetterFound={letterFoundArray[index]}
-          width={`calc((100% - (${LETTER_MARGIN_RIGHT}*${answer.length - 1}))/${
-            answer.length
-          })`}
+          width={`calc((100% - (${LETTER_MARGIN_RIGHT}*${answer.length - 1}))/${answer.length
+            })`}
         />
       ))}
     </div>
