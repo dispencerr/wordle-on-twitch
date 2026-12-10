@@ -43,6 +43,20 @@ const preloadSounds = () => {
 };
 
 /**
+ * Start an audio element, ignoring the browser blocking it.
+ * Browsers block sound until the user has interacted with the page (e.g. when a channel page is
+ * opened directly in a tab). OBS browser sources allow it, so this only affects normal browsers.
+ *
+ * @param {HTMLAudioElement} audio - The audio to play
+ */
+const tryToPlay = (audio: HTMLAudioElement): void => {
+  audio.play().catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === "NotAllowedError") return;
+    console.warn("Could not play sound", error);
+  });
+};
+
+/**
  * Play a given sound
  *
  * @param {Sound} soundObject - Sound to be played
@@ -50,7 +64,7 @@ const preloadSounds = () => {
 const playSound = (soundObject: Sound): void => {
   const soundFile = new Audio(soundObject.file);
   soundFile.volume = soundObject.volume;
-  soundFile.play();
+  tryToPlay(soundFile);
 };
 
 const playPointSound = (status: LetterStatus): void => {
@@ -288,7 +302,7 @@ const Game = ({ client }: GameProps) => {
 
     const playCardSound = () => {
       cardSoundFile.currentTime = 0;
-      cardSoundFile.play();
+      tryToPlay(cardSoundFile);
 
       count -= 1;
       if (count > 0) {
