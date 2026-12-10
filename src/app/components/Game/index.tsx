@@ -53,6 +53,8 @@ const playSound = (soundObject: Sound): void => {
   soundFile.play();
 };
 
+const VALID_GUESSES = new Set(wordList);
+
 type GameProps = {
   client: Client | null;
 };
@@ -232,7 +234,7 @@ const Game = ({ client }: GameProps) => {
       !isWordFound && // Word hasn't already been found this round
       word.length === wordLength && // Word is the correct length
       !guessArray.includes(word) && // Word isn't already guessed
-      wordList.includes(word) // Word is in the valid word list
+      VALID_GUESSES.has(word) // Word is in the valid word list
     ) {
       handleValidGuess(newChat);
     }
