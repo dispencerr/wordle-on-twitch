@@ -4,7 +4,7 @@ import WordLetter from "../WordLetter";
 import CooldownTimer from "../CooldownTimer";
 import { gsap } from "gsap";
 import { LetterStatus } from "@/app/types/enums";
-import { Chat, LetterStatusObject, RGBColor } from "@/app/types/types";
+import { Chat, RGBColor } from "@/app/types/types";
 
 const BACKGROUND_COLOR = "#18181b";
 const MINIMUM_CONTRAST_RATIO = 4.5;
@@ -81,91 +81,30 @@ const adjustContrast = (hexCode: string): string => {
     .join("")}`;
 };
 
-/**
- * Compare a guessed word with the answer and get the status of each letter in the guess
- *
- * @param {string} word - The guessed word
- * @param {string} answer - The answer
- * @returns {LetterStatus[]} - The status of each letter in the guess
- */
-const evaluateGuess = (word: string, answer: string): LetterStatus[] => {
-  const wordLetterArray = word.split("");
-  const answerCheckArray = answer.split("");
-  const statusArray: LetterStatus[] = Array(word.length).fill(
-    LetterStatus.LetterNotInWord
-  ); // Assume all letters are incorrect by default
-
-  // Loop through the letters and check if correct letter is in correct space
-  for (let i = 0; i < wordLetterArray.length; i++) {
-    if (wordLetterArray[i] === answerCheckArray[i]) {
-      statusArray[i] = LetterStatus.LetterInCorrectPlace;
-      answerCheckArray[i] = "-"; //Prevent further checks from counting this found letter
-    }
-  }
-  // Loop through the letters and check if the letter exists in other spaces
-  for (let i = 0; i < answerCheckArray.length; i++) {
-    let letterFound = false;
-    //Check other letters in answer
-    for (let j = 0; j < wordLetterArray.length && !letterFound; j++) {
-      if (
-        wordLetterArray[i] === answerCheckArray[j] &&
-        statusArray[i] !== LetterStatus.LetterInCorrectPlace
-      ) {
-        statusArray[i] = LetterStatus.LetterInWrongPlace;
-        answerCheckArray[j] = "-";
-        letterFound = true;
-      }
-    }
-  }
-
-  return statusArray;
-};
-
 type WordBlockProps = {
   chat: Chat;
+  statuses: LetterStatus[]; // The status of each letter in the guess, worked out by the game
+  isCorrectAnswer: boolean;
   timeoutLength: number;
-  answer: string;
-  updateLetterStatus: (statusObject: LetterStatusObject, user: string) => void;
-  updateLetterFoundArray: (statusFromGuess: LetterStatus[]) => void;
   playWinSound: () => void;
   playWhooshSound: () => void;
 };
 
 const WordBlock = ({
   chat,
+  statuses,
+  isCorrectAnswer,
   timeoutLength,
-  answer,
-  updateLetterStatus,
-  updateLetterFoundArray,
   playWinSound,
   playWhooshSound,
 }: WordBlockProps) => {
   const { word, color, user } = chat;
-  const statusArray = evaluateGuess(word, answer); // the status for each letter in the guess
 
   const wordLetterArray = word.split(""); // Array of each letter in the guess string
   const solveBonus = word.length; // Bonus points for solving the word
-  const isCorrectAnswer = word === answer;
   const wordContainerRef: RefObject<HTMLDivElement | null> = useRef(null);
   const wordElementRef: RefObject<HTMLDivElement | null> = useRef(null);
   const solveBonusRef: RefObject<HTMLDivElement | null> = useRef(null);
-
-  /**
-   * Send this guess's letter statuses to the game component to update the keyboard, scores and big letters
-   */
-  const reportGuessToGame = useEffectEvent((): void => {
-    const letterStatusUpdate: LetterStatusObject = {};
-    for (let i = 0; i < wordLetterArray.length; i++) {
-      if (
-        !letterStatusUpdate[wordLetterArray[i]] ||
-        letterStatusUpdate[wordLetterArray[i]] < statusArray[i] // If the same letter is found multiple times, get points for the higher value status
-      ) {
-        letterStatusUpdate[wordLetterArray[i]] = statusArray[i];
-      }
-    }
-    updateLetterStatus(letterStatusUpdate, user);
-    updateLetterFoundArray(statusArray);
-  });
 
   /**
    * Play the animation of the bonus points for solving the word
@@ -243,11 +182,9 @@ const WordBlock = ({
   });
 
   /**
-   * Report the guess and play the animations when the component is generated
+   * Play the animations when the component is generated
    */
   useEffect(() => {
-    reportGuessToGame();
-
     // Collect the animations so they can be stopped on unmount
     const ctx = gsap.context(() => {
       playEntryAnimations();
@@ -276,7 +213,7 @@ const WordBlock = ({
             <WordLetter
               key={index}
               letter={letter}
-              status={statusArray[index]}
+              status={statuses[index]}
               length={word.length}
             />
           ))}

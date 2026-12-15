@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useEffectEvent, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useReducer, useRef } from "react";
 import styles from "./index.module.scss";
 import Scoreboard from "../Scoreboard";
 import Keyboard from "../Keyboard";
@@ -10,14 +10,9 @@ import answerList from "@/app/data/5letters/solutionwords.json";
 import wordList from "@/app/data/5letters/words.json";
 import { LetterStatus } from "@/app/types/enums";
 import { ChatUserstate, Client } from "tmi.js";
+import { createRoundState, roundReducer } from "@/app/lib/round";
 
-import {
-  Chat,
-  LetterStatusObject,
-  Sound,
-  TimeoutStatusObject,
-  UserScoresObject,
-} from "@/app/types/types";
+import { Chat, Sound, TimeoutStatusObject } from "@/app/types/types";
 
 const SOUNDS = {
   whooshSound: { file: "/sounds/whoosh.wav", volume: 0.5 },
@@ -83,7 +78,6 @@ const playPointSound = (status: LetterStatus): void => {
 
 const VALID_GUESSES = new Set(wordList);
 const WORD_LENGTH = 5; // Length of the solution and valid guesses
-const KEYBOARD_LETTERS = "qwertyuiopasdfghjklzxcvbnm";
 
 /**
  * Pick a random answer, never repeating the previous one
@@ -99,34 +93,18 @@ const pickRandomAnswer = (previousAnswer = ""): string => {
   return newWord;
 };
 
-/**
- * Status of every keyboard letter at the start of a round, all set as "unset"
- */
-const createLetterStatus = (): LetterStatusObject =>
-  Object.fromEntries(
-    KEYBOARD_LETTERS.split("").map((letter) => [letter, LetterStatus.Unset])
-  );
-
-/**
- * Found status of each letter of the answer at the start of a round, all not found
- */
-const createLetterFoundArray = (): boolean[] => Array(WORD_LENGTH).fill(false);
-
 type GameProps = {
   client: Client | null;
 };
 
 const Game = ({ client }: GameProps) => {
-  const [answer, setAnswer] = useState(() => pickRandomAnswer()); // The current word solution
-  const [guessArray, setGuessArray] = useState<string[]>([]); // Array of all words guessed this round
-  const [chatArray, setChatArray] = useState<Chat[]>([]); // Array of all valid chat guesses (as chat objects) this round
-  const [letterFoundArray, setLetterFoundArray] = useState(createLetterFoundArray); // Array detecting the found status of each individual letter in the solution
-  const [letterStatus, setLetterStatus] = useState(createLetterStatus); // Object tracking the status of each letter in the alphabet for this round
+  const [round, dispatch] = useReducer(roundReducer, undefined, () =>
+    createRoundState(pickRandomAnswer())
+  ); // The answer, guesses, letter statuses and scores; all scoring happens in roundReducer
+  const { answer, guesses, letterStatus, letterFoundArray, userScores, isWordFound } = round;
   const [timeoutStatus, setTimeoutStatus] = useState<TimeoutStatusObject>(
     {}
   ); // Object tracking the timeout status of each user
-  const [userScores, setUserScores] = useState<UserScoresObject>({}); // Object tracking the scores of each user
-  const [isWordFound, setIsWordFound] = useState(false); // Turns true after the word has been solved, blocking guesses until the round is reset
   const timeoutsRef = useRef(new Set<number>()); // Pending timeouts, cleared on unmount
 
   /**
@@ -173,121 +151,39 @@ const Game = ({ client }: GameProps) => {
   };
 
   /**
-   * Update the object keeping track of whether or not each letter in the answer has been "found". Used to update the big letter visual.
-   * Each time a word is guessed, it calls this function, passing on the status of each of the letters in the word. If any of them are "LetterInCorrectPlace",
-   * then that letter has been found, and the state will be updated accordingly.
-   * It never changes it back to false because you cannot "unfind" a letter. (initializeLetterFoundArray is used to reset after the word is found)
-   * false = letter not yet found (default state)
-   * true = letter in correct place
-   *
-   * @param {LetterStatus[]} statusFromGuess - The array of letter statuses from a guess.
+   * Start a new round a few seconds after the word is solved
    */
-  const updateLetterFoundArray = (statusFromGuess: LetterStatus[]) => {
-    const tempLetterFoundArray = [...letterFoundArray];
-    for (let i = 0; i < statusFromGuess.length; i++) {
-      if (statusFromGuess[i] === LetterStatus.LetterInCorrectPlace) {
-        tempLetterFoundArray[i] = true;
-      }
-    }
-    setLetterFoundArray([...tempLetterFoundArray]);
-  };
+  useEffect(() => {
+    if (!isWordFound) return;
+
+    const id = window.setTimeout(() => {
+      dispatch({ type: "newRound", answer: pickRandomAnswer(answer) });
+      setTimeoutStatus({});
+    }, BETWEEN_ROUND_DELAY);
+
+    return () => window.clearTimeout(id);
+  }, [isWordFound, answer]);
 
   /**
-   * When a word is guessed, the WordBlock component gets the letter status of each letter in the guess and passes it to this function,
-   * which updates the state if a letter's status has increased.
-   * The letter "status" increases by 1 in the following order, and the user is given points based on the jump between statuses:
-   * 0 = unset (default state)
-   * 1 = letter not in word
-   * 2 = letter in wrong place
-   * 3 = letter in correct place
-   *
-   * @param {LetterStatusObject} statusObject - The object containing the letter state of the letters from a guess
-   * @param {string} user - The user who made the guess and whose score will be updated
-   */
-  const updateLetterStatus = (
-    statusObject: LetterStatusObject,
-    user: string
-  ) => {
-    let scoreChange = 0;
-
-    Object.keys(statusObject).forEach((letter) => {
-      if (letterStatus[letter] < statusObject[letter]) {
-        // Only update if the status has increased in value
-        const letterDifference = statusObject[letter] - letterStatus[letter];
-        scoreChange += letterDifference;
-        setLetterStatus((prevObject) => ({
-          ...prevObject,
-          [letter]: statusObject[letter],
-        }));
-      }
-    });
-    updateScore(user, scoreChange);
-  };
-
-  /**
-   * Increase a user's score by a given amount
-   *
-   * @param {string} user - User whose score will change
-   * @param {number} scoreChange - Interval to increase the score by
-   */
-  const updateScore = (user: string, scoreChange: number) => {
-    const currentScore = userScores[user] || 0;
-    const newScore = currentScore + scoreChange;
-    setUserScores((prevObject) => ({
-      ...prevObject,
-      [user]: newScore,
-    }));
-  };
-
-  /**
-   * Reset the game board after a word is solved
-   */
-  const reset = () => {
-    setAnswer((previousAnswer) => pickRandomAnswer(previousAnswer));
-    setGuessArray([]);
-    setChatArray([]);
-    setLetterStatus(createLetterStatus());
-    setLetterFoundArray(createLetterFoundArray());
-    setIsWordFound(false);
-    setTimeoutStatus({});
-  };
-
-  /**
-   * Process a chat object containing a valid guess, updating the guess and chat arrays and checking if the word was solved.
-   *
-   * @param {Chat} newChat - The chat object containing the valid guess
-   */
-  const handleValidGuess = (newChat: Chat) => {
-    const word = newChat.word.trim();
-
-    setGuessArray((prevGuessArray) => [...prevGuessArray, word]);
-    setChatArray((prevChatArray) => [...prevChatArray, newChat]);
-    timeoutUser(newChat.user);
-
-    if (word === answer) {
-      //If it's the correct answer, prevent subsequent guesses and reset the game board
-      setIsWordFound(true); // prevent subsequent guesses until the game has reset
-      updateScore(newChat.user, WORD_LENGTH); // give bonus points for getting the answer
-      scheduleTimeout(reset, BETWEEN_ROUND_DELAY);
-    }
-  };
-
-  /**
-   * Run checks on the new chat message and, if a valid guess, call handleValidGuess on it.
+   * Run checks on the new chat message and, if a valid guess, send it to the round reducer for scoring.
+   * The reducer checks again that the word is unsolved and not yet guessed, using the latest state,
+   * in case several messages arrive before the next render.
    *
    * @param {Chat} newChat - The chat that is being checked for validity
    */
   const handleChatEntry = (newChat: Chat) => {
-    const { word, user } = newChat;
+    const chat = { ...newChat, word: newChat.word.trim() };
+    const { word, user } = chat;
 
     if (
       !timeoutStatus[user] && // User is not timed out
       !isWordFound && // Word hasn't already been found this round
       word.length === WORD_LENGTH && // Word is the correct length
-      !guessArray.includes(word) && // Word isn't already guessed
+      !guesses.some((guess) => guess.chat.word === word) && // Word isn't already guessed
       VALID_GUESSES.has(word) // Word is in the valid word list
     ) {
-      handleValidGuess(newChat);
+      dispatch({ type: "guess", chat });
+      timeoutUser(user);
     }
   };
 
@@ -369,14 +265,13 @@ const Game = ({ client }: GameProps) => {
       </div>
       <div className={styles.rightContainer}>
         <div className={styles.wordBlockContainer}>
-          {chatArray.map((chatEntry, index) => (
+          {guesses.map((guess, index) => (
             <WordBlock
               key={index}
-              chat={chatEntry}
+              chat={guess.chat}
+              statuses={guess.statuses}
+              isCorrectAnswer={guess.isCorrect}
               timeoutLength={TIMEOUT_LENGTH}
-              answer={answer}
-              updateLetterStatus={updateLetterStatus}
-              updateLetterFoundArray={updateLetterFoundArray}
               playWinSound={() => playSound(SOUNDS.winSound)}
               playWhooshSound={() => playSound(SOUNDS.whooshSound)}
             />
