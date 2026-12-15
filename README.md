@@ -7,8 +7,10 @@ A Wordle-style word game for Twitch streams. Add it to OBS as a browser source, 
 Add your channel's page as a browser source in your streaming application (OBS, Streamlabs, etc.):
 
 ```
-https://wordle-on-twitch.vercel.app/YourTwitchUsername
+https://wordle-on-twitch.vercel.app/<your-twitch-username>
 ```
+
+Replace `<your-twitch-username>` with your channel name, e.g. `https://wordle-on-twitch.vercel.app/mychannel`.
 
 Recommended size is 1920x1080, and then resize the browser source to fit your layout.
 
