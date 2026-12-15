@@ -6,11 +6,10 @@ import Keyboard from "../Keyboard";
 import BigLetters from "../BigLetters";
 import WordBlock from "../WordBlock";
 import EntryField from "../EntryField";
-import answerList from "@/app/data/5letters/solutionwords.json";
-import wordList from "@/app/data/5letters/words.json";
 import { LetterStatus } from "@/app/types/enums";
 import { ChatUserstate, Client } from "tmi.js";
 import { createRoundState, roundReducer } from "@/app/lib/round";
+import { pickRandomAnswer, VALID_GUESSES, WORD_LENGTH } from "@/app/lib/words";
 
 import { Chat, Sound, TimeoutStatusObject } from "@/app/types/types";
 
@@ -75,23 +74,6 @@ const playPointSound = (status: LetterStatus): void => {
       break;
   }
 }
-
-const VALID_GUESSES = new Set(wordList);
-const WORD_LENGTH = 5; // Length of the solution and valid guesses
-
-/**
- * Pick a random answer, never repeating the previous one
- *
- * @param {string} previousAnswer - The answer to avoid
- * @returns {string} - The new answer
- */
-const pickRandomAnswer = (previousAnswer = ""): string => {
-  let newWord = previousAnswer;
-  while (newWord === previousAnswer) {
-    newWord = answerList[Math.floor(Math.random() * answerList.length)];
-  }
-  return newWord;
-};
 
 type GameProps = {
   client: Client | null;
