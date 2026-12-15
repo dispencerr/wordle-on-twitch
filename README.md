@@ -1,6 +1,6 @@
 # Wordle on Twitch
 
-A wordle-like game that reads Twitch chat for guesses and gives points.
+A Wordle-style word game for Twitch streams. Add it to OBS as a browser source, and your chat guesses the word together, earning points for every letter they find.
 
 ## Setup
 
@@ -10,7 +10,7 @@ Add your channel's page as a browser source in your streaming application (OBS, 
 https://wordle-on-twitch.vercel.app/YourTwitchUsername
 ```
 
-Recommended size is 1920x1080, scaled down to fit your layout.
+Recommended size is 1920x1080, and then resize the browser source to fit your layout.
 
 Note that the game is not synchronized across instances, so the only meaningful way to play is for the streamer to use a browser source or share their screen to play. Giving the URL to people in chat will not show them the same game as the streamer.
 

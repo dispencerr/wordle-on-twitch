@@ -14,7 +14,14 @@ export async function generateMetadata({
   const channel = normalizeChannelName((await params).channel);
   if (!isValidChannelName(channel)) return {};
 
-  return { title: `Wordle on Twitch – ${channel}` };
+  return {
+    title: channel, // "myusername | Wordle on Twitch", from the layout's title template
+    description: `Wordle on Twitch for ${channel}'s chat.`,
+    alternates: { canonical: `/${channel}` },
+    // Channel pages are stream overlays, so keep them out of search results;
+    // links shared to them still get the preview image and title
+    robots: { index: false, follow: true },
+  };
 }
 
 /**
